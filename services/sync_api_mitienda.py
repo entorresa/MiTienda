@@ -130,6 +130,7 @@ class SyncAPIMiTienda:
                                     pdf=pdf,
                                     serie=serie,
                                     correlative=correlative,
+                                    fecha_venta=respuesta['data']['date_created'],
                                 )
                                 if obj_venta:
                                     # Registrar bitacora de ventas
