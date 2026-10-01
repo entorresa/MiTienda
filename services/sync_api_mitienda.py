@@ -253,10 +253,12 @@ class SyncAPIMiTienda:
             if self.conexion_id.sync_venta_logica == 'venta':
                 # venta confirmado
                 obj_venta.action_confirm()
+                obj_venta.write({'date.order': fecha_venta})
             elif self.conexion_id.sync_venta_logica == 'factura_borrador' or self.conexion_id.sync_venta_logica == 'factura_publicada':
                 # venta confirmado y crea la factura en borrador
                 try:
                     obj_venta.action_confirm()
+                    obj_venta.write({'date.order': fecha_venta})
                 except Exception as e:
                     _logger.error(str(e))
                     _logger.error('Error al confirmar venta: ' + obj_venta.name)
