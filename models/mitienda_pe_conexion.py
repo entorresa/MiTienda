@@ -44,6 +44,9 @@ class MiTiendaPeConexion(models.Model):
     )
     mensaje_sync_cliente = fields.Char(string="mensaje", compute='_mensaje_sync_cliente', store=False)
 
+    rango_dias = fields.Integer(string="Rango de días", required=True, default=2)
+
+
     @api.depends('url', 'entorno')
     def _compute_name(self):
         for record in self:
