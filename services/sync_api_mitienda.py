@@ -221,7 +221,8 @@ class SyncAPIMiTienda:
             })
         return obj_producto
 
-    def buscar_venta(self, id, code, cliente_id, productos, pdf=None, serie=None, correlative=None):
+    def buscar_venta(self, id, code, cliente_id, productos, pdf=None, serie=None, correlative=None, fecha_venta=None):
+        fecha_venta = fecha_venta or fields.Datetime.now()
         domain = []
         operador = []
         if id:
