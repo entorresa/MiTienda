@@ -2,6 +2,10 @@ from odoo import api, models, fields
 from odoo.exceptions import ValidationError
 from ..services.request_api_mitienda import RequestApiMiTienda
 from ..services.sync_api_mitienda import SyncAPIMiTienda
+from datetime import timedelta
+import logging
+
+_logger = logging.getLogger(__name__)
 
 class WizardMiTiendaPeVentas(models.TransientModel):
     _name = "wizard.mitienda.pe.ventas"
@@ -72,4 +76,8 @@ class WizardMiTiendaPeVentas(models.TransientModel):
 
     @api.model
     def cron_sincronizar_venta(self):
-        return SyncAPIMiTienda(self.env).sincronizar_ventas(headless=True)
+        sync = SyncAPIMiTienda(self.env)
+        rango_dias = sync.conexion_id.rango_dias if sync.conexion_id else 0
+        fecha_inicio = fields.Date.today() - timedelta(days=rango_dias)
+        _logger.info('@@@@@ DEBUG cron, rango_dias=%s, fecha_inicio=%s', rango_dias, fecha_inicio)
+        return sync.sincronizar_ventas(fecha_inicio=fecha_inicio, headless=True)
