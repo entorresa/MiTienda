@@ -37,7 +37,7 @@ class SyncAPIMiTienda:
                     for data in respuesta['data']:
                         # Buscar ventas sale.order
                         obj_venta = self.env['sale.order'].search([('mitienda_code', '=', data['code'])])
-                        if not obj_venta:
+                        if not obj_venta or obj_venta.mitienda_sunat_pdf is False or obj_venta.mitienda_serie is False or obj_venta.mitienda_correlative is False:
                             ventas_api_codes.append(data['code'])
                 if not respuesta['pagination']['next'] or len(respuesta['data']) == 0 or respuesta['pagination']['total'] == 0:
                     estado = False
@@ -247,27 +247,42 @@ class SyncAPIMiTienda:
             except Exception as e:
                 _logger.error(str(e))
                 _logger.error('Error al registrar la venta: ' + code)
-        if obj_venta:
-            if self.conexion_id.sync_venta_logica == 'venta':
+        if obj_venta and obj_venta.state != 'cancel':
+            if (obj_venta.mitienda_sunat_pdf is False or obj_venta.mitienda_serie is False or obj_venta.mitienda_correlative is False) and (pdf or serie or correlative):
+                obj_venta.write({
+                    'mitienda_sunat_pdf': pdf,
+                    'mitienda_serie': serie,
+                    'mitienda_correlative': correlative,
+                })
+            if self.conexion_id.sync_venta_logica in ['venta', 'factura_borrador', 'factura_publicada']:
                 # venta confirmado
-                obj_venta.action_confirm()
+                if obj_venta.state != 'sale':
+                    try:
+                        obj_venta.action_confirm()
+                    except Exception as e:
+                        _logger.error(str(e))
+                        _logger.error('Error al confirmar venta: ' + obj_venta.name)
             elif self.conexion_id.sync_venta_logica == 'factura_borrador' or self.conexion_id.sync_venta_logica == 'factura_publicada':
                 # venta confirmado y crea la factura en borrador
                 try:
-                    obj_venta.action_confirm()
-                except Exception as e:
-                    _logger.error(str(e))
-                    _logger.error('Error al confirmar venta: ' + obj_venta.name)
-                try:
-                    factura = obj_venta._create_invoices()
-                    if factura:
-                        factura.write({
-                            'mitienda_id': id,
-                            'mitienda_code': code,
-                            'mitienda_sunat_pdf': pdf,
-                            'mitienda_serie': serie,
-                            'mitienda_correlative': correlative,
-                        })
+                    if obj_venta.invoice_count == 0:
+                        factura = obj_venta._create_invoices()
+                        if factura:
+                            factura.write({
+                                'mitienda_id': id,
+                                'mitienda_code': code,
+                                'mitienda_sunat_pdf': pdf,
+                                'mitienda_serie': serie,
+                                'mitienda_correlative': correlative,
+                            })
+                    elif obj_venta.invoice_count == 1:
+                        factura = obj_venta.invoice_ids[0]
+                        if (factura.mitienda_sunat_pdf is False or factura.mitienda_serie is False or factura.mitienda_correlative is False) and (pdf or serie or correlative):
+                            factura.write({
+                                'mitienda_sunat_pdf': pdf,
+                                'mitienda_serie': serie,
+                                'mitienda_correlative': correlative,
+                            })
 
                 except Exception as e:
                     _logger.error(str(e))
