@@ -46,6 +46,11 @@ class MiTiendaPeConexion(models.Model):
 
     rango_dias = fields.Integer(string="Rango de días", required=True, default=2)
 
+    @api.constraint('rango_dias')
+    def _check_rango_dias(self):
+        for rec in self:
+            if rec.rango_dias < 0 or rec.rango_dias > 7:
+                raise ValidationError("El rango de días debe estar entre 0 y 7")
 
     @api.depends('url', 'entorno')
     def _compute_name(self):
