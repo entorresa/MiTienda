@@ -244,6 +244,7 @@ class SyncAPIMiTienda:
                     'mitienda_serie': serie,
                     'mitienda_correlative': correlative,
                     'order_line': [Command.create(linea) for linea in productos],
+                    'date_order': fecha_venta,
                 })
             except Exception as e:
                 _logger.error(str(e))
