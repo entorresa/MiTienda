@@ -34,6 +34,7 @@
                                 </group>
                                 <group colspan="2" string="Sincronización de ventas">
                                     <field name="sync_venta_logica" />
+                                    <field name="rango_dias" />
                                 </group>
                             </group>
                         </group>
