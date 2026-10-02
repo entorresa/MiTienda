@@ -319,21 +319,26 @@ class SyncAPIMiTienda:
                             })
                     elif obj_venta.invoice_count == 1:
                         factura = obj_venta.invoice_ids[0]
-                        if (factura.mitienda_sunat_pdf is False or factura.mitienda_serie is False or factura.mitienda_correlative is False) and (pdf or serie or correlative):
-                            factura.write({
-                                'mitienda_sunat_pdf': pdf,
-                                'mitienda_serie': serie,
-                                'mitienda_correlative': correlative,
-                                'invoice_date': fecha_factura,
-                                'invoice_date_due': fecha_factura,
-                            })
+                        vals = {
+                            'mitienda_sunat_pdf': pdf,
+                            'mitienda_serie': serie,
+                            'mitienda_correlative': correlative,
+                            'invoice_date': fecha_factura,
+                            'invoice_date_due': fecha_factura,
+                        }
+                        if not factura.mitienda_sunat_pdf or not factura.mitienda_serie or not factura.mitienda_correlative:
+                            if factura.state == 'posted':
+                                factura.button_draft()
+                            factura.write(vals)
+
 
                 except Exception as e:
                     _logger.error(str(e))
                     _logger.error('Error al registrar factura asociada a la venta: ' + obj_venta.name)
                 if self.conexion_id.sync_venta_logica == 'factura_publicada' and factura:
                     try:
-                        factura.action_post()
+                        if factura.state == 'draft':
+                            factura.action_post()
                     except Exception as e:
                         _logger.error(str(e))
                         _logger.error('Error al publicar factura asociada a la venta: ' + factura.name)
