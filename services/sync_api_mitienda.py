@@ -2,6 +2,8 @@ from odoo import fields, Command
 import logging
 from .request_api_mitienda import RequestApiMiTienda
 from odoo.exceptions import ValidationError
+from datetime import timedelta
+from dateutil import tz
 _logger = logging.getLogger(__name__)
 
 
@@ -222,10 +224,17 @@ class SyncAPIMiTienda:
             })
         return obj_producto
 
+    def _fecha_mitienda_a_utc(self, fecha):
+        if isinstance(fecha, str):
+            fecha = fields.Datetime.to_datetime(fecha).replace(tzinfo=tz.tzoffset("GMT-5",-5*3600)).astimezone(tz.UTC).replace(tzinfo=None)
+        return fecha
+
     def buscar_venta(self, id, code, cliente_id, productos, pdf=None, serie=None, correlative=None, fecha_venta=fields.Datetime.now):
         #Se ejecuta en cada llamada
         if callable(fecha_venta):
             fecha_venta = fecha_venta()
+        else:
+            fecha_venta = self._fecha_mitienda_a_utc(fecha_venta)
         domain = []
         operador = []
         if id:
@@ -268,7 +277,7 @@ class SyncAPIMiTienda:
                 try:
                     factura = obj_venta._create_invoices()
                     if factura:
-                        fecha_factura = fields.Datetime.context_timestamp(obj_venta, obj_venta.date_order)
+                        fecha_factura = obj_venta.date_order.replace(tzinfo=tz.UTC).astimezone(tz.tzoffset("GMT-5", -5*3600)).date()
                         factura.write({
                             'mitienda_id': id,
                             'mitienda_code': code,
@@ -308,7 +317,7 @@ class SyncAPIMiTienda:
         self.env['mitienda.pe.sale.order'].create({
             'conexion_id': self.conexion_id.id,
             'fecha_sincronizacion': fields.Datetime.now(),
-            'fecha_venta': fecha_venta,
+            'fecha_venta': self._fecha_mitienda_a_utc(fecha_venta) if fecha_venta else False,
             'mensaje': mensaje,
             'sale_order_id': sale_order_id,
             'partner_id': partner_id,
