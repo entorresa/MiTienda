@@ -247,8 +247,8 @@ class SyncAPIMiTienda:
             except Exception as e:
                 _logger.error(str(e))
                 _logger.error('Error al registrar la venta: ' + code)
-        if obj_venta and obj_venta.state != 'cancel':
-            if (obj_venta.mitienda_sunat_pdf is False or obj_venta.mitienda_serie is False or obj_venta.mitienda_correlative is False) and (pdf or serie or correlative):
+        if obj_venta:
+            if obj_venta.state != 'cancel' and (obj_venta.mitienda_sunat_pdf is False or obj_venta.mitienda_serie is False or obj_venta.mitienda_correlative is False) and (pdf or serie or correlative):
                 obj_venta.write({
                     'mitienda_sunat_pdf': pdf,
                     'mitienda_serie': serie,
@@ -262,7 +262,7 @@ class SyncAPIMiTienda:
                     except Exception as e:
                         _logger.error(str(e))
                         _logger.error('Error al confirmar venta: ' + obj_venta.name)
-            elif self.conexion_id.sync_venta_logica == 'factura_borrador' or self.conexion_id.sync_venta_logica == 'factura_publicada':
+            if self.conexion_id.sync_venta_logica == 'factura_borrador' or self.conexion_id.sync_venta_logica == 'factura_publicada':
                 # venta confirmado y crea la factura en borrador
                 try:
                     if obj_venta.invoice_count == 0:
