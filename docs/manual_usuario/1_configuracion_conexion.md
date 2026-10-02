@@ -21,7 +21,7 @@ Para registrar una conexion, debe ingresar al formulario de _parámetros de cone
 
 ![parametros de conexion](/docs/assets/configuracion/1_configuracion.png)
 
-![registro](/docs/assets/configuracion/2_configuracion.png)
+![registro](/docs/assets/configuracion/2_configuracion_2.png)
 
 En el formulario de parámetros de conexion debe registrar los datos solicitados en los campos:
 
@@ -47,6 +47,7 @@ En el formulario de parámetros de conexion debe registrar los datos solicitados
         -  `Registrar ventas y facturas en borrador`: Permite que las ventas de la API se registren en Odoo y además se confirman automáticamente dejando la venta en estado de `Orden de venta` y además crea la factura de cliente en estado de `Borrador`
 
         -  `Registrar ventas y facturas publicadas`: Permite que las ventas de la API se registren en Odoo y además se confirman automáticamente dejando la venta en estado de `Orden de venta` y además crea la factura de cliente y se confirma la factura de manera automática dejando en estado `Registrado`
+    -   **Rango de días**: introduzca el valor entero del parámetro de configuración de rango de días de sincronización, entre 0 y 7
 
 ![cliente predeterminado](/docs/assets/configuracion/3_configuracion.png)
 
