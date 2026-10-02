@@ -51,7 +51,7 @@ class SyncAPIMiTienda:
                     for data in respuesta['data']:
                         # Buscar ventas sale.order
                         obj_venta = self.env['sale.order'].search([('mitienda_code', '=', data['code'])])
-                        if not obj_venta or obj_venta.mitienda_sunat_pdf is False or obj_venta.mitienda_serie is False or obj_venta.mitienda_correlative is False:
+                        if not obj_venta or not obj_venta.mitienda_sunat_pdf or not obj_venta.mitienda_serie or not obj_venta.mitienda_correlative:
                             ventas_api_codes.append(data['code'])
                 if not respuesta['pagination']['next'] or len(respuesta['data']) == 0 or respuesta['pagination']['total'] == 0:
                     estado = False
