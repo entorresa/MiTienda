@@ -21,7 +21,7 @@ Para registrar una conexion, debe ingresar al formulario de _parámetros de cone
 
 ![parametros de conexion](/docs/assets/configuracion/1_configuracion.png)
 
-![registro](/docs/assets/configuracion/2_configuracion.png)
+![registro](/docs/assets/configuracion/2_configuracion_3.png)
 
 En el formulario de parámetros de conexion debe registrar los datos solicitados en los campos:
 
@@ -48,12 +48,18 @@ En el formulario de parámetros de conexion debe registrar los datos solicitados
 
         -  `Registrar ventas y facturas publicadas`: Permite que las ventas de la API se registren en Odoo y además se confirman automáticamente dejando la venta en estado de `Orden de venta` y además crea la factura de cliente y se confirma la factura de manera automática dejando en estado `Registrado`
 
-![cliente predeterminado](/docs/assets/configuracion/3_configuracion.png)
+    -   **Rango de días**: Número de días anteriores a la fecha actual para realizar sincronización de ventas. Valor aceptado número entero entre 0 y 7
+
+![cliente predeterminado](/docs/assets/configuracion/3_configuracion_2.png)
 
 ### Paso #3: Probar conexión
 
 Luego de concluir el registro debe _**Probar Conexión**_
 
-Si la conexión se establece con éxito, se mostrará de manerá automática la notificación de _**Exito**_ como se ve en la imagén, caso contrario se visualizará una notificación de _**Error**_.
+Si la conexión se establece con éxito, se mostrará de manerá automática la notificación de _**Exito**_ como se ve en la imagén
 
-![probar conexion](/docs/assets/configuracion/4_probar_conexion.png)
+![probar conexion](/docs/assets/configuracion/4_probar_conexion_3.png)
+
+Caso contrario se visualizará una notificación de _**Error**_
+
+![error de conexion](/docs/assets/configuracion/mensaje_error.png)
