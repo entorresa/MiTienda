@@ -21,7 +21,7 @@ Para registrar una conexion, debe ingresar al formulario de _parámetros de cone
 
 ![parametros de conexion](/docs/assets/configuracion/1_configuracion.png)
 
-![registro](/docs/assets/configuracion/2_configuracion_2.png)
+![registro](/docs/assets/configuracion/2_configuracion_3.png)
 
 En el formulario de parámetros de conexion debe registrar los datos solicitados en los campos:
 
