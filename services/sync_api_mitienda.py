@@ -63,7 +63,7 @@ class SyncAPIMiTienda:
             if conteo_requests >= 5000:
                 raise Exception(f'Límite de número de consultas excedido: {len(conteo_requests)}, reduzca el rango de fechas')
             if self.headless:
-                self.env['ir.cron']._commit_progress(remaining=len(ventas_api_codes))
+                self.env['ir.cron']._notify_progress(remaining=len(ventas_api_codes), done=0)
             # Para cada code llamar a buscar_venta pasando el parámetro code
             for venta_code in ventas_api_codes:
                 self.espera()
@@ -178,10 +178,11 @@ class SyncAPIMiTienda:
                 else:
                     self.registrar_bitacora_venta(mensaje=respuesta['error']['message'], error=True)
                     contador_error += 1
-                self.env['ir.cron']._commit_progress(1)
+                self.env['ir.cron']._notify_progress(remaining=len(ventas_api_codes), done=contador_total)
                 self.ultima_request = time.monotonic()
                 mensaje = f"{contador_exito} ventas registradas - {contador_error} errores - {contador_total} ventas en total"
         except Exception as e:
+            time.sleep(2)
             error = True
             mensaje = str(e)
             self.registrar_bitacora_venta(
@@ -189,10 +190,11 @@ class SyncAPIMiTienda:
                 error=True,
             )
         finally:
+            time.sleep(2)
             mensaje = "Sincronización automática de ventas finalizada" if self.headless else "Sincronización de ventas finalizada"
             self.registrar_bitacora_venta(mensaje=mensaje, sync_venta_logica=False)
             if self.headless:
-                self.env['ir.cron']._commit_progress(remaining=0, deactivate=True)
+                self.env['ir.cron']._notify_progress(remaining=0, done=0, deactivate=True)
             else:
                 return {
                     'type': 'ir.actions.client',
