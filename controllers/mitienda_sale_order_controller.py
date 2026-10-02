@@ -81,9 +81,10 @@ class MiTiendaSaleOrderController(http.Controller):
                                 'price_unit': item['unit_price'],
                             })
                             # registrar bitacora
+                    fecha_venta = sincronizacion._fecha_mitienda_a_utc(body['date_created'])
                     if len(skus_inexistentes) > 0:
                         sincronizacion.registrar_bitacora_venta(
-                            fecha_venta = body['date_created'],
+                            fecha_venta = fecha_venta,
                             mensaje = f"No se pudo sincronizar la venta debido a la inexistencia de SKU: {', '.join(skus_inexistentes)}",
                             partner_id = obj_cliente.id,
                             error = True,
@@ -93,11 +94,17 @@ class MiTiendaSaleOrderController(http.Controller):
                             mitienda_partner_id = obj_bitacora_cliente.id,
                         )
                     else:
-                        obj_venta = sincronizacion.buscar_venta(id=body['id'], code=body['code'], cliente_id=obj_cliente.id, productos=productos)
+                        obj_venta = sincronizacion.buscar_venta(
+                            id=body['id'],
+                            code=body['code'],
+                            cliente_id=obj_cliente.id,
+                            productos=productos,
+                            fecha_venta=fecha_venta
+                        )
                         if obj_venta:
                             # Registrar bitacora de ventas
                             sincronizacion.registrar_bitacora_venta(
-                                fecha_venta = body['date_created'],
+                                fecha_venta = fecha_venta,
                                 mensaje = f"Sincronización de venta mediante webhook: {body['code']}",
                                 sale_order_id = obj_venta.id,
                                 partner_id = obj_venta.partner_id.id,

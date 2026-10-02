@@ -2,6 +2,8 @@ from odoo import fields, Command
 import logging
 from .request_api_mitienda import RequestApiMiTienda
 from odoo.exceptions import ValidationError
+from datetime import timedelta
+from dateutil import tz
 _logger = logging.getLogger(__name__)
 
 
@@ -21,7 +23,7 @@ class SyncAPIMiTienda:
         if not self.conexion_id:
             raise Exception('Debe establecer una conexión activa para la compañía actual')
         try:
-            mensaje = "Sincronización automática de ventas iniciada" if headless else "Sincronización de ventas iniciada"
+            mensaje = "Sincronización automática de ventas iniciada" if headless else "Sincronización manual de ventas iniciada"
             self.registrar_bitacora_venta(mensaje=mensaje, sync_venta_logica=False)
             estado = True
             pagina = 1
@@ -105,9 +107,10 @@ class SyncAPIMiTienda:
                                         'price_unit': item['unit_price'],
                                     })
                                     # registrar bitacora
+                            fecha_venta = self._fecha_mitienda_a_utc(respuesta['data']['date_created'])
                             if len(skus_inexistentes) > 0:
                                 self.registrar_bitacora_venta(
-                                    fecha_venta=respuesta['data']['date_created'],
+                                    fecha_venta=fecha_venta,
                                     mensaje=f"No se pudo sincronizar la venta debido a la inexistencia de SKU: {', '.join(skus_inexistentes)}",
                                     partner_id=obj_cliente.id,
                                     error=True,
@@ -130,11 +133,12 @@ class SyncAPIMiTienda:
                                     pdf=pdf,
                                     serie=serie,
                                     correlative=correlative,
+                                    fecha_venta=fecha_venta,
                                 )
                                 if obj_venta:
                                     # Registrar bitacora de ventas
                                     self.registrar_bitacora_venta(
-                                        fecha_venta=respuesta['data']['date_created'],
+                                        fecha_venta=fecha_venta,
                                         mensaje=f"Venta sincronizada: {respuesta['data']['code']}",
                                         sale_order_id=obj_venta.id,
                                         partner_id=obj_venta.partner_id.id,
@@ -147,7 +151,7 @@ class SyncAPIMiTienda:
                                     contador_exito += 1
                                 else:
                                     self.registrar_bitacora_venta(
-                                        fecha_venta=respuesta['data']['date_created'],
+                                        fecha_venta=fecha_venta,
                                         mensaje=f"No se pudo sincronizar la venta debido a error de base de datos",
                                         partner_id=obj_cliente.id,
                                         error=True,
@@ -169,7 +173,7 @@ class SyncAPIMiTienda:
                 error=True,
             )
         finally:
-            mensaje = "Sincronización automática de ventas finalizada" if headless else "Sincronización de ventas finalizada"
+            mensaje = "Sincronización automática de ventas finalizada" if headless else "Sincronización manual de ventas finalizada"
             self.registrar_bitacora_venta(mensaje=mensaje, sync_venta_logica=False)
             if not headless:
                 return {
@@ -221,7 +225,14 @@ class SyncAPIMiTienda:
             })
         return obj_producto
 
-    def buscar_venta(self, id, code, cliente_id, productos, pdf=None, serie=None, correlative=None):
+    def _fecha_mitienda_a_utc(self, fecha):
+        if isinstance(fecha, str):
+            fecha = fields.Datetime.to_datetime(fecha).replace(tzinfo=tz.tzoffset("GMT-5",-5*3600)).astimezone(tz.UTC).replace(tzinfo=None)
+        return fecha
+
+    def buscar_venta(self, id, code, cliente_id, productos, pdf=None, serie=None, correlative=None, fecha_venta=fields.Datetime.now()):
+        #Se ejecuta en cada llamada
+        fecha_venta = self._fecha_mitienda_a_utc(fecha_venta)
         domain = []
         operador = []
         if id:
@@ -243,6 +254,7 @@ class SyncAPIMiTienda:
                     'mitienda_serie': serie,
                     'mitienda_correlative': correlative,
                     'order_line': [Command.create(linea) for linea in productos],
+                    'date_order': fecha_venta,
                 })
             except Exception as e:
                 _logger.error(str(e))
@@ -251,22 +263,27 @@ class SyncAPIMiTienda:
             if self.conexion_id.sync_venta_logica == 'venta':
                 # venta confirmado
                 obj_venta.action_confirm()
+                obj_venta.write({'date_order': fecha_venta})
             elif self.conexion_id.sync_venta_logica == 'factura_borrador' or self.conexion_id.sync_venta_logica == 'factura_publicada':
                 # venta confirmado y crea la factura en borrador
                 try:
                     obj_venta.action_confirm()
+                    obj_venta.write({'date_order': fecha_venta})
                 except Exception as e:
                     _logger.error(str(e))
                     _logger.error('Error al confirmar venta: ' + obj_venta.name)
                 try:
                     factura = obj_venta._create_invoices()
                     if factura:
+                        fecha_factura = fecha_venta.date()
                         factura.write({
                             'mitienda_id': id,
                             'mitienda_code': code,
                             'mitienda_sunat_pdf': pdf,
                             'mitienda_serie': serie,
                             'mitienda_correlative': correlative,
+                            'invoice_date': fecha_factura,
+                            'invoice_date_due': fecha_factura,
                         })
 
                 except Exception as e:
@@ -298,7 +315,7 @@ class SyncAPIMiTienda:
         self.env['mitienda.pe.sale.order'].create({
             'conexion_id': self.conexion_id.id,
             'fecha_sincronizacion': fields.Datetime.now(),
-            'fecha_venta': fecha_venta,
+            'fecha_venta': self._fecha_mitienda_a_utc(fecha_venta) if fecha_venta else False,
             'mensaje': mensaje,
             'sale_order_id': sale_order_id,
             'partner_id': partner_id,
