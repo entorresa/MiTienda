@@ -73,7 +73,7 @@ class WizardMiTiendaPeVentas(models.TransientModel):
 
     @api.model
     def cron_sincronizar_venta(self):
-        sync = SyncAPIMiTienda(self.env)
-        rango_dias = sync.conexion_id.rango_dias if sync.conexion_id else 0
+        sync = SyncAPIMiTienda(self.env, True)
+        rango_dias = sync.conexion_id.rango_dias if sync.conexion_id else 1
         fecha_inicio = fields.Date.today() - timedelta(days=rango_dias)
-        return sync.sincronizar_ventas(fecha_inicio=fecha_inicio, headless=True)
+        return sync.sincronizar_ventas(fecha_inicio=fecha_inicio)
