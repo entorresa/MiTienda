@@ -330,7 +330,12 @@ class SyncAPIMiTienda:
                             if factura.state == 'posted':
                                 factura.button_draft()
                             factura.write(vals)
-
+                    if not obj_venta.mitienda_sunat_pdf or not obj_venta.mitienda_serie or not obj_venta.mitienda_correlative:
+                        obj_venta.write({
+                            'mitienda_sunat_pdf': pdf,
+                            'mitienda_serie': serie,
+                            'mitienda_correlative': correlative,
+                        })
 
                 except Exception as e:
                     _logger.error(str(e))
