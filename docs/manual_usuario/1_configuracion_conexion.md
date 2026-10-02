@@ -55,6 +55,10 @@ En el formulario de parámetros de conexion debe registrar los datos solicitados
 
 Luego de concluir el registro debe _**Probar Conexión**_
 
-Si la conexión se establece con éxito, se mostrará de manerá automática la notificación de _**Exito**_ como se ve en la imagén, caso contrario se visualizará una notificación de _**Error**_.
+Si la conexión se establece con éxito, se mostrará de manerá automática la notificación de _**Exito**_ como se ve en la imagén
 
 ![probar conexion](/docs/assets/configuracion/4_probar_conexion_3.png)
+
+Caso contrario se visualizará una notificación de _**Error**_
+
+![error de conexion](/docs/assets/configuracion/mensaje_error.png)
