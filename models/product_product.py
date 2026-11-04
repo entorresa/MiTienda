@@ -87,3 +87,6 @@ class ProductProduct(models.Model):
                     },
                 },
             }
+
+    def prueba_boton_verificar_sku(self):
+        return True
