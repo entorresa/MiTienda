@@ -45,7 +45,7 @@
                         <group name="datos_tienda_pe" string="MiTienda.pe">
                             <field name="mitienda_id" readonly="1" widget="char" />
                             <field name="mitienda_sku" />
-                            <button name="prueba_boton_verificar_sku" string="Verificar SKU" type="object"
+                            <button name="verificar_sku" string="Verificar SKU" type="object"
                                 class="btn btn-primary">
                             </button>
                         </group>
