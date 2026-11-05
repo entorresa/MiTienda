@@ -48,7 +48,10 @@ class ProductProduct(models.Model):
 
     def verificar_sku(self):
         if self.mitienda_sku:
-            respuesta = RequestApiMiTienda(self.env).buscar_producto(sku=self.mitienda_sku)
+            if self.product_tmpl_id.product_variant_count > 1:
+                respuesta = RequestApiMiTienda(self.env).buscar_variante_producto(sku=self.mitienda_sku)
+            else:
+                respuesta = RequestApiMiTienda(self.env).buscar_producto(sku=self.mitienda_sku)
             if respuesta['success'] is True:
                 mensaje = 'SKU verificado'
                 if self.mitienda_id != respuesta['data']['id']:
