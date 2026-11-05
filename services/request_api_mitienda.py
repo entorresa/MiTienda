@@ -89,3 +89,7 @@ class RequestApiMiTienda:
         else:
             endpoint = f'/product/sku/{sku}/stock'
         return self.request_api(endpoint, operacion='PUT', datos=datos)
+
+    def buscar_variante_producto(self, sku):
+        endpoint = f'/variants?sku={sku}'
+        return self.request_api(endpoint)
