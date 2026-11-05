@@ -48,8 +48,16 @@ class ProductProduct(models.Model):
 
     def verificar_sku(self):
         if self.mitienda_sku:
-            if self.product_tmpl_id.product_variant_count > 1:
+            es_variante = self.product_tmpl_id.product_variant_count > 1
+            if es_variante:
                 respuesta = RequestApiMiTienda(self.env).buscar_variante_producto(sku=self.mitienda_sku)
+                if respuesta['success'] is True:
+                    variante = next((v for v in respuesta['data'] if v.get('sku') == self.mitienda_sku), None)
+                    if variante:
+                        respuesta['data'] = variante
+                    else:
+                        respuesta['success'] = False
+                        respuesta['error']['message'] = 'SKU inexistente'
             else:
                 respuesta = RequestApiMiTienda(self.env).buscar_producto(sku=self.mitienda_sku)
             if respuesta['success'] is True:
@@ -57,7 +65,7 @@ class ProductProduct(models.Model):
                 if self.mitienda_id != respuesta['data']['id']:
                     self.write({
                         'mitienda_id': respuesta['data']['id'],
-                        'mitienda_sincronizar_stock': respuesta.get('data', {}).get('unlimited_stock', True) is False and respuesta.get('data', {}).get('has_variation_attributes', True) is False,
+                        'mitienda_sincronizar_stock': not es_variante and respuesta.get('data', {}).get('unlimited_stock', True) is False and respuesta.get('data', {}).get('has_variation_attributes', True) is False,
                     })
                 if respuesta.get('data', {}).get('unlimited_stock', True) or respuesta.get('data', {}).get('has_variation_attributes', True):
                     self.write({
