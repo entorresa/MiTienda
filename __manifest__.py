@@ -10,8 +10,8 @@
     'category': 'Sales/Sales',
 
     'version': '3.2.0',
-    'development_status': 'Beta',
-    'release': 'rc1',
+    'development_status': 'Production/Stable',
+    'release': '',
 
     'depends': ['base', 'sale_management', 'account'],
     'data': [
