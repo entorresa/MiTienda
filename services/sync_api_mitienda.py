@@ -51,7 +51,7 @@ class SyncAPIMiTienda:
                     for data in respuesta['data']:
                         # Buscar ventas sale.order
                         obj_venta = self.env['sale.order'].search([('mitienda_code', '=', data['code'])])
-                        if not obj_venta or not obj_venta.mitienda_sunat_pdf or not obj_venta.mitienda_serie or not obj_venta.mitienda_correlative:
+                        if not obj_venta or not obj_venta.mitienda_sunat_pdf or not obj_venta.mitienda_serie or not obj_venta.mitienda_correlative or not obj_venta.mitienda_emission_date:
                             ventas_api_codes.append(data['code'])
                 if not respuesta['pagination']['next'] or len(respuesta['data']) == 0 or respuesta['pagination']['total'] == 0:
                     estado = False
@@ -61,9 +61,10 @@ class SyncAPIMiTienda:
             # -------------------------------
             if len(ventas_api_codes) == 0:
                 raise Exception(f'No se encontraron ventas para sincronizar en el rango de fechas')
-            conteo_requests += len(ventas_api_codes)
+            # Cada venta puede requerir 2 consultas: la orden y su comprobante
+            conteo_requests += len(ventas_api_codes) * 2
             if conteo_requests >= 5000:
-                raise Exception(f'Límite de número de consultas excedido: {len(conteo_requests)}, reduzca el rango de fechas')
+                raise Exception(f'Límite de número de consultas excedido: {conteo_requests}, reduzca el rango de fechas')
             if self.headless:
                 self.env['ir.cron']._notify_progress(remaining=len(ventas_api_codes), done=0)
             # Para cada code llamar a buscar_venta pasando el parámetro code
@@ -143,6 +144,9 @@ class SyncAPIMiTienda:
                             pdf = billing_info.get('url_pdf', None)
                             serie = billing_info.get('serie', None)
                             correlative = billing_info.get('correlative', None)
+                            emission_date = None
+                            if serie and correlative:
+                                emission_date = self.buscar_fecha_emision(respuesta['data']['id'])
                             obj_venta = self.buscar_venta(
                                 id=respuesta['data']['id'],
                                 code=respuesta['data']['code'],
@@ -151,6 +155,7 @@ class SyncAPIMiTienda:
                                 pdf=pdf,
                                 serie=serie,
                                 correlative=correlative,
+                                emission_date=emission_date,
                                 fecha_venta=fecha_venta,
                             )
                             if obj_venta:
@@ -254,7 +259,23 @@ class SyncAPIMiTienda:
             fecha = fields.Datetime.to_datetime(fecha).replace(tzinfo=tz.tzoffset("GMT-5",-5*3600)).astimezone(tz.UTC).replace(tzinfo=None)
         return fecha
 
-    def buscar_venta(self, id, code, cliente_id, productos, pdf=None, serie=None, correlative=None, fecha_venta=fields.Datetime.now()):
+    def buscar_fecha_emision(self, id):
+        # GET /billing/documents/{id}: el id del comprobante es el id de la orden.
+        # emission_date llega como YYYY-MM-DD o cadena vacía en comprobantes antiguos;
+        # 404 si la orden aún no está facturada.
+        self.ultima_request = time.monotonic()
+        self.espera()
+        respuesta = self.conexion.buscar_comprobante(id)
+        fecha = respuesta.get('data', {}).get('emission_date') if respuesta.get('success') else None
+        if not fecha:
+            return None
+        try:
+            return fields.Date.to_date(fecha)
+        except Exception:
+            _logger.warning('Fecha de emisión inválida para la orden %s: %s', id, fecha)
+            return None
+
+    def buscar_venta(self, id, code, cliente_id, productos, pdf=None, serie=None, correlative=None, emission_date=None, fecha_venta=fields.Datetime.now()):
         #Se ejecuta en cada llamada
         fecha_venta = self._fecha_mitienda_a_utc(fecha_venta)
         domain = []
@@ -277,6 +298,7 @@ class SyncAPIMiTienda:
                     'mitienda_sunat_pdf': pdf,
                     'mitienda_serie': serie,
                     'mitienda_correlative': correlative,
+                    'mitienda_emission_date': emission_date,
                     'order_line': [Command.create(linea) for linea in productos],
                     'date_order': fecha_venta,
                 })
@@ -290,6 +312,8 @@ class SyncAPIMiTienda:
                     'mitienda_serie': serie,
                     'mitienda_correlative': correlative,
                 })
+            if emission_date and not obj_venta.mitienda_emission_date:
+                obj_venta.write({'mitienda_emission_date': emission_date})
             if self.conexion_id.sync_venta_logica in ['venta', 'factura_borrador', 'factura_publicada']:
                 # venta confirmado
                 if obj_venta.state != 'sale':
@@ -314,6 +338,7 @@ class SyncAPIMiTienda:
                                 'mitienda_sunat_pdf': pdf,
                                 'mitienda_serie': serie,
                                 'mitienda_correlative': correlative,
+                                'mitienda_emission_date': emission_date,
                                 'invoice_date': fecha_factura,
                                 'invoice_date_due': fecha_factura,
                             })
@@ -330,6 +355,9 @@ class SyncAPIMiTienda:
                             if factura.state == 'posted':
                                 factura.button_draft()
                             factura.write(vals)
+                        # La fecha de facturación es solo informativa: no requiere pasar la factura a borrador
+                        if emission_date and not factura.mitienda_emission_date:
+                            factura.write({'mitienda_emission_date': emission_date})
                     if not obj_venta.mitienda_sunat_pdf or not obj_venta.mitienda_serie or not obj_venta.mitienda_correlative:
                         obj_venta.write({
                             'mitienda_sunat_pdf': pdf,

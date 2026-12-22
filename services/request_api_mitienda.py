@@ -70,6 +70,11 @@ class RequestApiMiTienda:
             endpoint = f'/mitienda/order/code/{code}'
         return self.request_api(endpoint)
 
+    def buscar_comprobante(self, id):
+        # El id del comprobante es el mismo id de la orden
+        endpoint = f'/billing/documents/{id}'
+        return self.request_api(endpoint)
+
     def buscar_ventas(self, fecha_inicio=fields.Date.today(), fecha_fin=fields.Date.today(),  pagina=1):
         fecha_inicio = fields.Date.to_string(fecha_inicio)
         fecha_fin = fields.Date.to_string(fecha_fin)
